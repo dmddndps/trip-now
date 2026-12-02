@@ -1,0 +1,28 @@
+# 비밀 키 · 환경변수 (.env.example만 예외 허용)
+.env*
+!.env.example
+
+# 의존성 · 빌드 결과물 · 캐시
+node_modules/
+.next/
+out/
+tsconfig.tsbuildinfo
+
+# 로컬 SQLite DB 및 로그
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# 운영체제 · 에디터 임시 파일
+.DS_Store
+.vscode/
+
+# 프로젝트 외 로컬 작업·백업·제출 폴더
+.recovery/
+GKL-2025/
+peace-park/
+wind-output/
+generated_images/
+design/
+submission/

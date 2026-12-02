@@ -1,0 +1,11 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';
+const m={exports:{}};const src=ts.transpileModule(fs.readFileSync(new URL('../lib/trip-plan.ts',import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+vm.runInThisContext(`(function(require,module,exports){${src}\n})`)(n=>n==='@/lib/db'?{}:n==='@/lib/places'?{curatedPlacesFor:()=>[],isBroadPlaceName:()=>false}:n==='@/lib/travel-time'?{}:{randomUUID:()=>''},m,m.exports);
+const {validatePlan,validateTripInput}=m.exports;
+const input={mode:'youtube',destination:'가고시마',start_date:'2027-01-13',end_date:'2027-01-16',travelers:2,budget:null,preferences:'관광',youtube_url:'https://youtu.be/oNSQmInwKpM',transcript:''};
+const item=(day,i)=>({day,start_time:'10:00',place_name:'영상 장소 '+i,category:'관광',is_outdoor:true,source_seconds:60*i,evidence:'영상에서 확인한 장소',time_origin:'video'});
+const plan=(items)=>({understood:true,source_days:1,summary:'영상에서 추출',notes:[],items});
+test('video input defaults to fitting the selected travel period',()=>assert.equal(validateTripInput(input).video_schedule,'fit'));
+test('one-day output cannot be reported as a completed four-day fitted trip',()=>assert.throws(()=>validatePlan(plan([item(1,1)]),{...input,video_schedule:'fit'}),/모든 날짜/));
+test('fitted trip covers four dates without adding or losing source evidence',()=>{const raw=plan([1,2,3,4].map((d,i)=>item(d,i+1)));const r=validatePlan(raw,{...input,video_schedule:'fit'});assert.equal(new Set(r.items.map(x=>x.date)).size,4);assert.deepEqual(r.items.map(x=>x.source_seconds),[60,120,180,240]);assert.ok(r.items.every(x=>x.time_origin==='suggested'));assert.match(r.notes[0],/재배치/);});
+test('original mode still keeps a one-day video as one day and explains empty dates',()=>{const r=validatePlan(plan([item(1,1)]),{...input,video_schedule:'original'});assert.equal(r.items.length,1);assert.equal(r.items[0].time_origin,'video');assert.match(r.notes[0],/비워/);});

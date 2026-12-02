@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+:root {
+  --brand: #0052ff;
+  --brand-hover: #0040cc;
+  --brand-soft: #eef4ff;
+  --canvas: #f7f8fa;
+  --surface: #ffffff;
+  --ink: #111827;
+  --ink-secondary: #4b5563;
+  --ink-muted: #6b7280;
+  --border: #e5e8eb;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-feature-settings: "ss05", "tnum";
+  letter-spacing: -0.015em;
+  overscroll-behavior-y: none;
+}
+
+button, a, input, textarea, select, label, summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+}
+
+dialog {
+  overscroll-behavior: contain;
+}
