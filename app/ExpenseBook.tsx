@@ -59,11 +59,28 @@ export default function ExpenseBook({ ledger, destination }: { ledger: ExpenseLe
   }
 
   const summary = [ledger.totals.KRW ? money(ledger.totals.KRW, "KRW") : "", ledger.totals.JPY ? money(ledger.totals.JPY, "JPY") : ""].filter(Boolean).join(" · ");
+  const hasBudget = ledger.budget !== null && ledger.budget > 0;
+  const isOverBudget = hasBudget && ledger.totals.KRW > ledger.budget!;
+  const isNearBudget = hasBudget && !isOverBudget && ledger.totals.KRW >= ledger.budget! * 0.8;
+  const budgetPct = hasBudget ? Math.min(100, Math.round((ledger.totals.KRW / ledger.budget!) * 100)) : 0;
   const fieldClass = "mt-1 w-full rounded-xl border border-[#d1d5db] bg-white px-3 py-2.5 text-[16px] text-[#111827] outline-none focus:border-[#0052ff] focus:ring-2 focus:ring-[#0052ff]/12 sm:text-sm";
   return (
     <>
-      <button type="button" onClick={() => { dialog.current?.showModal(); startTransition(() => router.refresh()); }} className="inline-flex min-h-[36px] items-center rounded-lg border border-[#dbeafe] bg-[#eef4ff] px-3 py-1.5 text-xs font-semibold text-[#0052ff] transition hover:bg-[#dbeafe] active:bg-[#bfdbfe] sm:text-[13px]" aria-haspopup="dialog">
-        여행 가계부{summary && <span className="ml-2 hidden text-xs sm:inline">{summary}</span>}
+      <button
+        type="button"
+        onClick={() => { dialog.current?.showModal(); startTransition(() => router.refresh()); }}
+        className={`inline-flex min-h-[36px] items-center rounded-lg border px-3 py-1.5 text-xs font-semibold transition sm:text-[13px] ${
+          isOverBudget
+            ? "border-[#fecaca] bg-[#fef2f2] text-[#dc2626] hover:bg-[#fee2e2]"
+            : isNearBudget
+              ? "border-[#fde68a] bg-[#fffbeb] text-[#b45309] hover:bg-[#fef3c7]"
+              : "border-[#dbeafe] bg-[#eef4ff] text-[#0052ff] hover:bg-[#dbeafe] active:bg-[#bfdbfe]"
+        }`}
+        aria-haspopup="dialog"
+      >
+        여행 가계부
+        {summary && <span className="ml-2 hidden text-xs tabular-nums sm:inline">{summary}</span>}
+        {isOverBudget && <span className="ml-1.5 rounded bg-[#dc2626] px-1.5 py-0.5 text-[10px] font-bold text-white">예산 초과</span>}
       </button>
       <dialog ref={dialog} aria-labelledby={titleId} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }} className="fixed inset-0 m-auto max-h-[88dvh] w-[calc(100%_-_24px)] max-w-xl overflow-y-auto rounded-2xl border border-[#e5e8eb] bg-white p-5 text-[#111827] shadow-2xl backdrop:bg-[#111827]/35 backdrop:backdrop-blur-sm sm:p-6">
         <div className="flex items-start justify-between gap-4">
@@ -71,10 +88,33 @@ export default function ExpenseBook({ ledger, destination }: { ledger: ExpenseLe
           <button type="button" aria-label="가계부 닫기" onClick={() => dialog.current?.close()} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#e5e8eb] bg-white text-base text-[#4b5563] hover:bg-[#f9fafb]">✕</button>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-[#dbeafe] bg-[#f8fbff] p-4"><p className="text-xs text-[#6b7280]">원화 지출</p><p className="mt-1 text-xl font-extrabold tabular-nums text-[#0052ff]">{money(ledger.totals.KRW, "KRW")}</p></div>
+          <div className={`rounded-xl border p-4 ${isOverBudget ? "border-[#fecaca] bg-[#fef2f2]" : "border-[#dbeafe] bg-[#f8fbff]"}`}>
+            <p className="text-xs text-[#6b7280]">원화 지출</p>
+            <p className={`mt-1 text-xl font-extrabold tabular-nums ${isOverBudget ? "text-[#dc2626]" : "text-[#0052ff]"}`}>{money(ledger.totals.KRW, "KRW")}</p>
+          </div>
           <div className="rounded-xl border border-[#e5e8eb] bg-[#f9fafb] p-4"><p className="text-xs text-[#6b7280]">엔화 지출</p><p className="mt-1 text-xl font-extrabold tabular-nums text-[#111827]">{money(ledger.totals.JPY, "JPY")}</p></div>
         </div>
-        <p className="mt-3 text-xs leading-5 text-[#6b7684]">{ledger.budget === null ? "예산 제한 없음" : `원화 예산 ${money(ledger.budget, "KRW")} · 원화 지출 기준 ${ledger.budget >= ledger.totals.KRW ? `잔액 ${money(ledger.budget - ledger.totals.KRW, "KRW")}` : `${money(ledger.totals.KRW - ledger.budget, "KRW")} 초과`}`}<br />원화·엔화는 따로 합산해요. 엔화 지출은 원화 예산 잔액에 포함하지 않아요.</p>
+        {hasBudget ? (
+          <div className={`mt-3 rounded-xl border p-3.5 ${isOverBudget ? "border-[#fecaca] bg-[#fef2f2]" : isNearBudget ? "border-[#fde68a] bg-[#fffbeb]" : "border-[#e5e8eb] bg-[#f9fafb]"}`}>
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className={isOverBudget ? "text-[#b91c1c]" : isNearBudget ? "text-[#b45309]" : "text-[#374151]"}>
+                {isOverBudget
+                  ? `원화 예산 ${money(ledger.totals.KRW - ledger.budget!, "KRW")} 초과`
+                  : `원화 예산 잔액 ${money(ledger.budget! - ledger.totals.KRW, "KRW")}`}
+              </span>
+              <span className="tabular-nums text-[#6b7280]">{money(ledger.totals.KRW, "KRW")} / {money(ledger.budget!, "KRW")}</span>
+            </div>
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#e5e7eb]">
+              <div
+                className={`h-full rounded-full transition-all ${isOverBudget ? "bg-[#dc2626]" : isNearBudget ? "bg-[#d97706]" : "bg-[#0052ff]"}`}
+                style={{ width: `${budgetPct}%` }}
+              />
+            </div>
+            <p className="mt-2 text-[11px] text-[#6b7684]">원화·엔화는 따로 합산해요. 엔화 지출은 원화 예산 잔액에 포함하지 않아요.</p>
+          </div>
+        ) : (
+          <p className="mt-3 text-xs leading-5 text-[#6b7684]">예산 제한 없음<br />원화·엔화는 따로 합산해요. 엔화 지출은 원화 예산 잔액에 포함하지 않아요.</p>
+        )}
 
         <div className="mt-5 rounded-2xl border border-[#e5e8eb] bg-[#f9fafb] p-4">
           <button
