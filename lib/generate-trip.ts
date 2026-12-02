@@ -109,7 +109,9 @@ ${input.transcript ? `\n[사용자가 붙여 넣은 원문]\n${input.transcript}
 export async function generateTrip(input: TripInput): Promise<TripPlan> {
   if (!process.env.GEMINI_API_KEY) throw new Error("AI 연결 설정이 없어 일정을 만들지 못했어요. 서버의 Gemini 설정을 확인해 주세요.");
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, httpOptions: { retryOptions: { attempts: 1 } } });
-  const models = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ["gemini-flash-latest", "gemini-flash-lite-latest"];
+  const models = process.env.GEMINI_MODEL
+    ? [process.env.GEMINI_MODEL]
+    : ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
   const prompt = promptFor(input);
   let output = "";
   if (input.mode === "youtube" && !input.transcript) {

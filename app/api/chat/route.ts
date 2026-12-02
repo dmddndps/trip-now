@@ -10,7 +10,7 @@ import { createChangeProposals, getRestorableChanges, isWeatherOnlyDisruption, p
 
 const MODELS = process.env.GEMINI_MODEL
   ? [process.env.GEMINI_MODEL]
-  : ["gemini-flash-lite-latest", "gemini-flash-latest"];
+  : ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
 const TRIP_ID = 1;
 const CALL_TIMEOUT_MS = 10000;
 const TOTAL_TIMEOUT_MS = 35000;
