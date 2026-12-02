@@ -1,9 +1,10 @@
 import Database from "better-sqlite3";
 import path from "path";
 
-const db = new Database(path.join(process.cwd(), "trip-rescue.db"));
+const db = new Database(path.join(process.cwd(), "trip-rescue.db"), { timeout: 10000 });
 
 db.exec(`
+  PRAGMA busy_timeout = 10000;
   CREATE TABLE IF NOT EXISTS trips (
     trip_id INTEGER PRIMARY KEY AUTOINCREMENT,
     destination TEXT NOT NULL,
@@ -11,7 +12,9 @@ db.exec(`
     end_date TEXT NOT NULL,
     budget INTEGER,
     travelers INTEGER,
-    preferences TEXT
+    preferences TEXT,
+    plan_source TEXT DEFAULT 'manual',
+    source_url TEXT
   );
 
   CREATE TABLE IF NOT EXISTS itinerary (
@@ -25,6 +28,13 @@ db.exec(`
     is_outdoor INTEGER DEFAULT 0,
     reservation_status TEXT DEFAULT 'none',
     schedule_status TEXT DEFAULT 'normal',
+    visit_status TEXT NOT NULL DEFAULT 'planned',
+    source_seconds INTEGER,
+    source_evidence TEXT,
+    time_origin TEXT DEFAULT 'suggested',
+    travel_from TEXT,
+    travel_minutes INTEGER,
+    travel_to TEXT,
     FOREIGN KEY (trip_id) REFERENCES trips(trip_id)
   );
 
@@ -33,9 +43,16 @@ db.exec(`
     trip_id INTEGER NOT NULL,
     itinerary_id INTEGER NOT NULL,
     old_place TEXT NOT NULL,
+    old_category TEXT,
+    old_is_outdoor INTEGER,
+    old_schedule_status TEXT,
     new_place TEXT NOT NULL,
     new_category TEXT,
+    new_is_outdoor INTEGER DEFAULT 0,
     reason TEXT,
+    restore_of INTEGER,
+    options_json TEXT,
+    source TEXT NOT NULL DEFAULT 'curated',
     status TEXT DEFAULT 'pending'
   );
 
@@ -76,11 +93,17 @@ db.exec(`
 
 `);
 
-// 이미 만들어진 DB에 새 컬럼이 없으면 추가해요 (데이터는 그대로 유지)
+// 이미 만들어진 DB에 새 컬럼이 없으면 추가해요 (빌드 시 다중 워커 동시 초기화 안전 처리)
 function addColumnIfMissing(table: string, column: string, def: string) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
   if (!cols.some((c) => c.name === column)) {
-    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${def}`);
+    try {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${def}`);
+    } catch (error) {
+      if (!(error instanceof Error) || !/duplicate column name/i.test(error.message)) {
+        throw error;
+      }
+    }
   }
 }
 addColumnIfMissing("proposals", "new_is_outdoor", "INTEGER DEFAULT 0");
