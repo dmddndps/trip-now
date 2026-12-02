@@ -1,6 +1,8 @@
+import { connection } from "next/server";
 import { getExpenseLedger, saveExpense, setExpenseDeleted } from "@/lib/expenses";
 
 export async function GET() {
+  await connection();
   return Response.json(getExpenseLedger(), { headers: { "Cache-Control": "no-store" } });
 }
 

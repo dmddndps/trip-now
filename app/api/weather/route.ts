@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import db from "@/lib/db";
 import { tripDates } from "@/lib/trip-plan";
 import { getTripWeather } from "@/lib/weather";
@@ -14,6 +15,7 @@ type StopRow = {
 };
 
 export async function GET() {
+  await connection();
   const trip = db.prepare("SELECT destination, start_date, end_date FROM trips WHERE trip_id = 1").get() as TripRow | undefined;
   if (!trip) {
     return Response.json({ ok: false, error: "저장된 여행이 없어요." }, { status: 404 });
